@@ -101,11 +101,19 @@ cd habitflow
 npm install
 ```
 
-### 2. 本地启动
+### 2. 启动（Node.js 后端 + PostgreSQL）
 ```bash
 npm run dev
 ```
-启动后在浏览器打开 `http://localhost:3000` 即可使用。本地运行时数据将自动持久化保存在 `.data/` 目录中。
+启动后在浏览器打开 `http://localhost:3000` 即可使用。
+
+> **数据存储**：`server.ts` 已改写为 **Node.js (Express) + PostgreSQL** 后端，不再依赖 Cloudflare D1。
+> - 数据库连接在 `.env` 的 `DATABASE_URL` 中配置（支持 `sslmode=require` 自签证书场景），监听端口由 `PORT` 控制（默认 `3000`）。
+> - 启动时会自动执行 `db/schema.sql`（幂等建表 + 注入预设分类与默认密码 `admin`），无需手动初始化。
+> - 接口路径、鉴权方式（PBKDF2 密码哈希 + HMAC 会话 Token + Cookie/Bearer）与 Cloudflare Pages Functions 版本完全一致，前端代码无需任何改动。
+> - 习惯背景图等上传文件落盘到 `.data/r2_storage/`（原 R2 的本地模拟），通过 `/api/r2/:key` 访问。
+> - 云端冗余：远程 PostgreSQL 单次查询往返约 0.5s，后端已将高频读写合并为单条 SQL（CTE 写入 + 版本号合并、`/api/data` 单查询聚合），尽量降低交互延迟。
+> - `functions/` 与 `ntfy-worker.js` 保留，仍可用于 Cloudflare D1/Worker 部署方案。
 
 ---
 
